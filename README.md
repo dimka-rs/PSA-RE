@@ -143,16 +143,25 @@ X250-only and are rejected on T7 with `7F 30 12`.
 |---|---|---|
 | `LOW_FUEL` | byte 1 bit 4 | low fuel (steady; the `0x168` blink request did not change it) |
 | `PARKING_BRAKES` | byte 1 bit 5 | handbrake |
+| `PREHEAT` | byte 1 bit 2 | glow plug |
+| `DOORS_1` / `DOORS_2` | byte 2 bits 4 / 3 | door open (both bits light it) |
 | `STOP` | byte 2 bit 6 | STOP |
 
 ### `0x168` — warning lamps
 
-`0x168` byte 4 bit 0 (`DIESEL_WATER_FAULT`) lights the **"drops" icon**.
+| Signal | Position | Icon |
+|---|---|---|
+| `OIL_PRESSURE_ALERT` | byte 1 bit 3 | oil pressure |
+| `EOBD_FAULT` | byte 4 bit 1 | check engine (MIL) |
+| `DIESEL_WATER_FAULT` | byte 4 bit 0 | "drops" (water in diesel) |
+| `BATTERY_FAULT` | byte 5 bit 2 | battery |
 
-Coolant / oil / brake level alerts (`0x168` byte 1 bits 5 / 4 / 2) lit nothing on
-this cluster. Windscreen washer level exists only on LS.CAR (`0x099` byte 1
-bit 5), which this cluster does not listen to, so it cannot be driven from
-LS.CONF.
+Bits that lit nothing on this cluster: `ALTERNATOR_FAULT` (byte 5 bit 1 — no
+alternator icon), `ENGINE_FAULT` (byte 6 bit 0) and `ENGINE_FAULT_BLINK`
+(byte 7 bit 2), plus the coolant / oil / brake level alerts (byte 1 bits 5 / 4 / 2).
+
+Windscreen washer level exists only on LS.CAR (`0x099` byte 1 bit 5), which this
+cluster does not listen to, so it cannot be driven from LS.CONF.
 
 ## Verified behaviour
 
@@ -167,6 +176,11 @@ LS.CONF.
 * **Handbrake** icon: `0x128` byte 1 bit 5.
 * **STOP** icon: `0x128` byte 2 bit 6.
 * **"Drops"** icon: `0x168` byte 4 bit 0 (`DIESEL_WATER_FAULT`).
+* **Battery** icon: `0x168` byte 5 bit 2 (`BATTERY_FAULT`).
+* **Oil pressure** icon: `0x168` byte 1 bit 3.
+* **Check engine** (MIL): `0x168` byte 4 bit 1 (`EOBD_FAULT`).
+* **Door open** icon: `0x128` byte 2 bit 4 or bit 3 (`DOORS_1`/`DOORS_2`).
+* **Glow plug** icon: `0x128` byte 1 bit 2 (`PREHEAT`).
 * Feeding frames clears `COM_LOSS_FAULT` (`0x21/0x25` → `0x01/0x05`).
 * With every input frame present: no COM_LOSS, no degraded mode, no `ABSENT_CMB`.
 * Cluster ACKs our frames; `can0` stays `ERROR-ACTIVE`.
