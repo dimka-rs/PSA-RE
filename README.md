@@ -146,6 +146,15 @@ X250-only and are rejected on T7 with `7F 30 12`.
 | `PREHEAT` | byte 1 bit 2 | glow plug |
 | `DOORS_1` / `DOORS_2` | byte 2 bits 4 / 3 | door open (both bits light it) |
 | `STOP` | byte 2 bit 6 | STOP |
+| `ESP_DESACTIVED` | byte 3 bit 4 | ESP off (lamp on) |
+| `ESP_BLINK` | byte 3 bit 3 | ESP active (blinking) |
+| `FRONT_LEFT_SEATBELT` | byte 1 bit 6 | seatbelt reminder |
+
+`PASSENGER_AIRBAG` (byte 1 bit 7) and `FRONT_PASSENGER_PROTECTION` (byte 3 bit 2)
+did not light anything, and combining them with `0x2E1` `PASSENGER_AIRBAG_STATUS`
+(`1` / `3` / `0`) did not either — the cluster's own `0x217`
+`AIRBAG_INHIBITION_STATUS` never changed. Passenger-airbag-off is **not yet
+located**.
 
 ### `0x168` — warning lamps
 
@@ -154,7 +163,10 @@ X250-only and are rejected on T7 with `7F 30 12`.
 | `OIL_PRESSURE_ALERT` | byte 1 bit 3 | oil pressure |
 | `EOBD_FAULT` | byte 4 bit 1 | check engine (MIL) |
 | `DIESEL_WATER_FAULT` | byte 4 bit 0 | "drops" (water in diesel) |
+| `ABS_FAULT` | byte 4 bit 5 | ABS |
+| `ASR_FAULT` | byte 4 bit 4 | ESP (fault) |
 | `BATTERY_FAULT` | byte 5 bit 2 | battery |
+| `SAFETY_FAULT` | byte 5 bit 5 | airbag |
 
 Bits that lit nothing on this cluster: `ALTERNATOR_FAULT` (byte 5 bit 1 — no
 alternator icon), `ENGINE_FAULT` (byte 6 bit 0) and `ENGINE_FAULT_BLINK`
@@ -181,6 +193,14 @@ cluster does not listen to, so it cannot be driven from LS.CONF.
 * **Check engine** (MIL): `0x168` byte 4 bit 1 (`EOBD_FAULT`).
 * **Door open** icon: `0x128` byte 2 bit 4 or bit 3 (`DOORS_1`/`DOORS_2`).
 * **Glow plug** icon: `0x128` byte 1 bit 2 (`PREHEAT`).
+* **Seatbelt** icon: `0x128` byte 1 bit 6 (`FRONT_LEFT_SEATBELT`); the passenger
+  bit (bit 1) and the blink bits lit nothing.
+* **ABS** icon: `0x168` byte 4 bit 5 (`ABS_FAULT`).
+* **ESP** icon: `0x168` byte 4 bit 4 (fault), `0x128` byte 3 bit 4 (off),
+  `0x128` byte 3 bit 3 (active/blinking).
+* **Airbag** icon: `0x168` byte 5 bit 5 (`SAFETY_FAULT`).
+* **Passenger airbag off**: not found yet — `0x128` byte 1 bit 7 and byte 3 bit 2,
+  with and without `0x2E1`, all lit nothing.
 * Feeding frames clears `COM_LOSS_FAULT` (`0x21/0x25` → `0x01/0x05`).
 * With every input frame present: no COM_LOSS, no degraded mode, no `ABSENT_CMB`.
 * Cluster ACKs our frames; `can0` stays `ERROR-ACTIVE`.
