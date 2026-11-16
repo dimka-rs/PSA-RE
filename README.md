@@ -153,13 +153,16 @@ X250-only and are rejected on T7 with `7F 30 12`.
 `PASSENGER_AIRBAG` (byte 1 bit 7) and `FRONT_PASSENGER_PROTECTION` (byte 3 bit 2)
 did not light anything, and combining them with `0x2E1` `PASSENGER_AIRBAG_STATUS`
 (`1` / `3` / `0`) did not either — the cluster's own `0x217`
-`AIRBAG_INHIBITION_STATUS` never changed. Passenger-airbag-off is **not yet
-located**.
+`AIRBAG_INHIBITION_STATUS` never changed. It also does not light during the full
+lamp test, so **this cluster has no passenger-airbag-off LED** (it lives in the
+roof/centre console on T7).
 
 ### `0x168` — warning lamps
 
 | Signal | Position | Icon |
 |---|---|---|
+| `OIL_TEMPERATURE_ALERT` | byte 1 bit 6 | oil (blinks) |
+| `COOLANT_TEMPERATURE_ALERT` | byte 1 bit 7 | high coolant temperature |
 | `OIL_PRESSURE_ALERT` | byte 1 bit 3 | oil pressure |
 | `EOBD_FAULT` | byte 4 bit 1 | check engine (MIL) |
 | `DIESEL_WATER_FAULT` | byte 4 bit 0 | "drops" (water in diesel) |
@@ -190,6 +193,8 @@ cluster does not listen to, so it cannot be driven from LS.CONF.
 * **"Drops"** icon: `0x168` byte 4 bit 0 (`DIESEL_WATER_FAULT`).
 * **Battery** icon: `0x168` byte 5 bit 2 (`BATTERY_FAULT`).
 * **Oil pressure** icon: `0x168` byte 1 bit 3.
+* **Oil** icon (blinks): `0x168` byte 1 bit 6 (`OIL_TEMPERATURE_ALERT`).
+* **High coolant temperature** lamp: `0x168` byte 1 bit 7 (`COOLANT_TEMPERATURE_ALERT`).
 * **Check engine** (MIL): `0x168` byte 4 bit 1 (`EOBD_FAULT`).
 * **Door open** icon: `0x128` byte 2 bit 4 or bit 3 (`DOORS_1`/`DOORS_2`).
 * **Glow plug** icon: `0x128` byte 1 bit 2 (`PREHEAT`).
