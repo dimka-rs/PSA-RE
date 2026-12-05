@@ -17,6 +17,10 @@ class TestBuild(unittest.TestCase):
         f = build(0, 120, 50, 80, 12, False, True)
         self.assertEqual(int.from_bytes(f[0x0B6][2:4], "big"), 12000)
 
+    def test_negative_speed_abs(self):
+        f = build(0, -12.3, 50, 80, 12, False, True)
+        self.assertEqual(int.from_bytes(f[0x0B6][2:4], "big"), 1230)
+
     def test_turn_bits(self):
         left = build(0, 0, 0, 0, 12, False, True, blink=2)[0x128][4]
         right = build(0, 0, 0, 0, 12, False, True, blink=1)[0x128][4]

@@ -62,10 +62,11 @@ def build(rpm, speed, fuel, coolant, bright, lamps, ignition, odo_km=332251.1,
 
     # AEE2004.ev: RPM 16-bit big-endian, 0.125 rpm/bit
     b = bytearray(8)
-    r = (int(rpm / 0.125)) & 0xFFFF
+    r = max(0, min(0xFFFF, int(abs(rpm) / 0.125)))
     b[0] = r >> 8
     b[1] = r & 0xFF
-    s = int(speed * 100) & 0xFFFF
+    # speed is unsigned on the bus; ETS2 reports reverse as negative
+    s = max(0, min(0xFFFF, int(abs(speed) * 100)))
     b[2] = s >> 8
     b[3] = s & 0xFF
     b[4] = (dist >> 8) & 0xFF     # DISTANCE_TRAVELLED, 0.1 m/bit, must roll
