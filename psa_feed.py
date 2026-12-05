@@ -14,7 +14,8 @@ Byte numbers are 1-based (PSA database convention):
 
 Usage:
   ./psa_feed.py [secs] [--rpm N] [--speed N] [--fuel N] [--coolant N]
-                [--bright N] [--period MS] [--lamps] [--no-ignition]
+                [--bright N] [--period MS] [--lamps] [--all-lamps]
+                [--no-ignition]
                 [--blink left|right|hazard|off] [--blink-rate HZ]
                 [--blink-ramp a,b,c] [--ramp a,b,c] [--speed-ramp a,b,c]
                 [--ramp-step SECS] [--raw128-ramp 01,02,04,...]
@@ -64,7 +65,7 @@ def with_bits(frames, bits):
 
 
 def build(rpm, speed, fuel, coolant, bright, lamps, ignition, odo_km=332251.1,
-          dist=0, cons=0, blink=0, raw128=None):
+          dist=0, cons=0, blink=0, raw128=None, alllamps=False):
     f = {}
 
     b = bytearray(8)
@@ -102,6 +103,9 @@ def build(rpm, speed, fuel, coolant, bright, lamps, ignition, odo_km=332251.1,
     b[2] = 0x01          # IGNITION_READY (bits 3.0)
     if raw128 is not None:
         b[4] = raw128 & 0xFF
+    elif alllamps:
+        b[0] = b[1] = b[2] = b[3] = b[4] = 0xFF
+        b[2] = 0xFF      # keep IGNITION_READY
     else:
         b[4] = ((blink & 0x01) << 2) | (blink & 0x02)  # bit1 LEFT_TURN, bit2 RIGHT_TURN
     b[5] = 0xFF          # "one of the bits activates the cluster"
@@ -113,7 +117,10 @@ def build(rpm, speed, fuel, coolant, bright, lamps, ignition, odo_km=332251.1,
     b[3] = fuel & 0xFF
     f[0x161] = bytes(b)
 
-    f[0x168] = b"\xff" * 8 if lamps else bytes(8)
+    if alllamps:
+        f[0x168] = b"\xff" * 8
+    else:
+        f[0x168] = b"\xff" * 8 if lamps else bytes(8)
 
     return f
 
@@ -169,8 +176,10 @@ def main():
                      for x in sys.argv[sys.argv.index("--bits-ramp") + 1].split(",")]
         bits = bits_ramp[0]
     blink_rate = arg("--blink-rate", 1.5, float)   # Hz; 0 = steady on
+    alllamps = flag("--all-lamps")
     frames = build(rpm, speed, fuel, coolant, bright, flag("--lamps"),
-                   not flag("--no-ignition"), blink=blink, raw128=raw128)
+                   not flag("--no-ignition"), blink=blink, raw128=raw128,
+                   alllamps=alllamps)
 
     s = socket.socket(socket.AF_CAN, socket.SOCK_RAW, socket.CAN_RAW)
     s.bind(("can0",))
@@ -237,7 +246,8 @@ def main():
                     eb = blink
                 frames = build(rpm, speed, fuel, coolant, bright,
                                flag("--lamps"), not flag("--no-ignition"),
-                               dist=dist, cons=cons, blink=eb, raw128=raw128)
+                               dist=dist, cons=cons, blink=eb, raw128=raw128,
+                               alllamps=alllamps)
                 frames = with_bits(frames, bits)
                 for cid in list(due):
                     if now >= due[cid]:

@@ -294,6 +294,7 @@ python3 psa_feed.py 24 --blink-ramp left,right,hazard,off --ramp-step 6
 python3 psa_feed.py 30 --bits 128.1.4         # low fuel icon
 python3 psa_feed.py 30 --bits 128.1.5,168.4.0 # handbrake + drops
 python3 psa_feed.py --lamps          # force telltale/lamp test
+python3 psa_feed.py 10 --all-lamps   # light every telltale (0x128) + warning lamp
 
 # diagnostics
 python3 cmb_diag.py dtc
