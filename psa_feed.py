@@ -30,6 +30,8 @@ import struct
 import sys
 import time
 
+from psa_frames import PERIODS, build, parse_bit, with_bits
+
 CAN_EFF_FLAG = getattr(socket, "CAN_EFF_FLAG", 0x80000000)
 CAN_EFF_MASK = getattr(socket, "CAN_EFF_MASK", 0x1FFFFFFF)
 CAN_SFF_MASK = getattr(socket, "CAN_SFF_MASK", 0x7FF)
@@ -45,84 +47,6 @@ def arg(name, default, typ=int):
 
 def flag(name):
     return name in sys.argv
-
-
-def parse_bit(spec):
-    """'128.1.4' -> (0x128, byte index (0-based), bit). Byte number is 1-based."""
-    fid, by, bt = spec.split(".")
-    return int(fid, 16), int(by) - 1, int(bt)
-
-
-def with_bits(frames, bits):
-    if not bits:
-        return frames
-    out = dict(frames)
-    for cid, bi, bt in bits:
-        b = bytearray(out[cid])
-        b[bi] |= 1 << bt
-        out[cid] = bytes(b)
-    return out
-
-
-def build(rpm, speed, fuel, coolant, bright, lamps, ignition, odo_km=332251.1,
-          dist=0, cons=0, blink=0, raw128=None, alllamps=False):
-    f = {}
-
-    b = bytearray(8)
-    b[3] = 0x30 | (bright & 0x0F)
-    b[4] = 0x01
-    f[0x036] = bytes(b)
-
-    # AEE2004.ev: RPM 16-bit big-endian, 0.125 rpm/bit
-    b = bytearray(8)
-    r = (int(rpm / 0.125)) & 0xFFFF
-    b[0] = r >> 8
-    b[1] = r & 0xFF
-    s = int(speed * 100) & 0xFFFF
-    b[2] = s >> 8
-    b[3] = s & 0xFF
-    b[4] = (dist >> 8) & 0xFF     # DISTANCE_TRAVELLED, 0.1 m/bit, must roll
-    b[5] = dist & 0xFF
-    b[6] = cons & 0xFF            # FUEL_CONSUMPTION, 80 mm3/bit, must roll
-    b[7] = 0xD0                   # SECURISATION=1, SECU_VITESSE=0x0A (speed valid)
-    f[0x0B6] = bytes(b)
-
-    # AEE2004.ev: b0 = customer config | MAIN_STATUS=ignition on | GEN=GO | engine running
-    b = bytearray(8)
-    b[0] = 0x8E if ignition else 0x80
-    b[1] = (coolant + 40) & 0xFF
-    odo = int(odo_km * 10) & 0xFFFFFF
-    b[2] = (odo >> 16) & 0xFF
-    b[3] = (odo >> 8) & 0xFF
-    b[4] = odo & 0xFF
-    b[6] = 0x78          # outside temp 20 C
-    b[7] = 0x20 | (0x08 if lamps else 0x00) | (blink & 0x03)  # LHD | lamp test | BLINKERS_STATUS
-    f[0x0F6] = bytes(b)
-
-    b = bytearray(8)
-    b[2] = 0x01          # IGNITION_READY (bits 3.0)
-    if raw128 is not None:
-        b[4] = raw128 & 0xFF
-    elif alllamps:
-        b[0] = b[1] = b[2] = b[3] = b[4] = 0xFF
-        b[2] = 0xFF      # keep IGNITION_READY
-    else:
-        b[4] = ((blink & 0x01) << 2) | (blink & 0x02)  # bit1 LEFT_TURN, bit2 RIGHT_TURN
-    b[5] = 0xFF          # "one of the bits activates the cluster"
-    b[6] = 0b00000000    # gear P
-    f[0x128] = bytes(b)
-
-    b = bytearray(8)
-    b[2] = (40 + 40) & 0xFF  # oil temp 40 C
-    b[3] = fuel & 0xFF
-    f[0x161] = bytes(b)
-
-    if alllamps:
-        f[0x168] = b"\xff" * 8
-    else:
-        f[0x168] = b"\xff" * 8 if lamps else bytes(8)
-
-    return f
 
 
 def fmt(cid, data):
@@ -202,8 +126,7 @@ def main():
     cons = 0
 
     # real BSI cadences; sending out of cadence makes the cluster distrust data
-    periods = {0x036: 0.100, 0x0B6: 0.050, 0x0F6: 0.500,
-               0x128: 0.200, 0x161: 0.200, 0x168: 0.200}
+    periods = PERIODS
     due = {cid: t0 for cid in frames}
 
     try:
