@@ -149,6 +149,35 @@ then specific gears (`0x09` 1st, `0x08` 2nd … `0x04` 6th, `0x0C` 7th),
 P (park brake at standstill), R (negative gear), N (gear 0) and D (forward);
 manual gearboxes show the gear number instead.
 
+### `0x1A8` — cruise control, speed limiter, partial trip (verified)
+
+`0x1A8` controls the trip and speed regulator display on the cluster's LCD:
+* Byte 1 bits 7-6 (`FONCT_ACT_LVV_RVV`): `0b00` Off, `0b01` Cruise control (RVV), `0b10` Speed limiter (LVV).
+* Byte 1 bits 5-3 (`ETAT_FONCT_LVV_RVV`): `0b001` Active.
+* Bytes 2-3: Speed setpoint in `0.01 km/h` big-endian (e.g. `90 km/h` = `9000` = `0x2328`).
+* Bytes 6-8: Partial trip odometer (`ODOMETER_PARTIAL`), `0.001 km` / bit (e.g. `123.4 km` = `123400` = `0x01E208`).
+
+Sending `0x1A8` wakes the LCD controller: the top-left labels ("CRUISE", "LIMIT") and the top-right trip mileage appear. Without `0x1A8`, the trip and cruise segments remain completely blank or dashed out (`---.-`).
+
+### Gear and shift arrow indicator status (tested, unsupported by hardware/firmware)
+
+The 308 T7 segment LCD glass has dedicated physical segment silhouettes for:
+```
+Top row: [cruise/limit indicator] [gear digit with up/down arrows] [trip mileage]
+Bot row: [cruise/limit speed]     [spanner icon]                   [odometer]
+```
+However, the gear digit and shift arrows remained unlit across all tested combinations:
+* **Diagnostic actuator test `30 8B` (`GEARBOX_DISPLAY`):** explicitly rejected with `7F 30 12` (*subfunctionNotSupported / invalidLinkId*), whereas speedometer (`0x80`), tachometer (`0x81`), lamps (`0x93`), and general LCD screen (`0x8A`) all succeed (`70 xx 00`).
+* **Telecoding block `21 A0`:** returns `0C 19 00 00 00` (manual petrol spec). In this cluster variant's firmware (`T7_V22`, part `9665107480`), there is no gearbox configuration bit in `0xA0` or `0xB2`.
+* **CAN framing tests:**
+  * `0x128` bytes 7 & 8 (AEE2004 format): tested all combinations of `GEAR_POSITION_TO_DISPLAY` (P, R, N, D, gears 1–6), `GEARBOX_TYPE` (BVA `0x00`, BVM `0x01`, BVMP `0x02`), and `GEAR_SHIFT_ARROW` (up `0x04`, down `0x08`, both `0x0C`).
+  * `0x128` bytes 2 & 3 (AEE2010 format): tested; triggered warning telltales (ESP, Doors, STOP) confirming AEE2004 telltale layout.
+  * `0x126` byte 2 (`PARKING_AID_COMMAND` gear nibble): tested, cluster does not listen to `0x126`.
+  * `0x168` byte 5 (`CURRENT_GEAR_DRIVE`): tested, did not trigger any LCD change.
+  * `0x1A8` bytes 4 & 5 (unused gap between cruise speed and trip): tested values `0x00`–`0xFF` with gear digits and arrow flags; no effect on gear segments.
+
+**Conclusion:** On cluster `9665107480` (manual transmission factory fit), the gear/GSI segment driver is disabled in the cluster microcontroller firmware (or lacks drive traces on the board). In factory AEE2004 308 models, automatic gearbox indication was primarily delegated to the dot-matrix cluster (`MATT`) or specific automatic-coded clusters.
+
 ### `0x128` bytes 1-2 — warning telltales (verified)
 
 | Signal | Position | Icon |
