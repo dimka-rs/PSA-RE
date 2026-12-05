@@ -23,15 +23,14 @@
     "adblueWarningOn": false,
     "airPressureWarningOn": false,
     "airPressureEmergencyOn": false,
-    "parkingBrakeOn": false,
+    "parkBrakeOn": true,
     "blinkerLeftOn": true,
     "blinkerRightOn": false,
-    "lightParkingOn": true,
-    "lightBeamLowOn": true,
-    "lightBeamHighOn": false,
-    "lightBeamAuxFrontOn": false,
-    "lightBeamAuxRoofOn": false,
-    "lightsOn": true,
+    "lightsParkingOn": true,
+    "lightsBeamLowOn": true,
+    "lightsBeamHighOn": false,
+    "lightsAuxFrontOn": false,
+    "lightsAuxRoofOn": false,
     "odometer": 123456.7
   }
 }

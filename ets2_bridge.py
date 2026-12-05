@@ -69,16 +69,16 @@ def map_state(telemetry):
     t = truck if connected else {}
     # 0x128 byte 1: low fuel, parking brake
     lamp(0x128, 0, 4, get(t, "fuelWarningOn"))
-    lamp(0x128, 0, 5, get(t, "parkingBrakeOn"))
+    lamp(0x128, 0, 5, get(t, "parkBrakeOn", "parkingBrakeOn"))
     # 0x128 byte 2 bit 6: STOP (air pressure)
     lamp(0x128, 1, 6, get(t, "airPressureEmergencyOn") or
          get(t, "airPressureWarningOn"))
     # 0x128 byte 5: exterior lights / fog
-    lamp(0x128, 4, 7, get(t, "lightParkingOn", "lightsOn"))   # sidelights
-    lamp(0x128, 4, 6, get(t, "lightBeamLowOn"))               # low beam
-    lamp(0x128, 4, 5, get(t, "lightBeamHighOn"))              # high beam
-    lamp(0x128, 4, 4, get(t, "lightBeamAuxFrontOn"))          # front fog
-    lamp(0x128, 4, 3, get(t, "lightBeamAuxRoofOn"))           # rear fog
+    lamp(0x128, 4, 7, get(t, "lightsParkingOn", "lightParkingOn", "lightsOn"))
+    lamp(0x128, 4, 6, get(t, "lightsBeamLowOn", "lightBeamLowOn"))
+    lamp(0x128, 4, 5, get(t, "lightsBeamHighOn", "lightBeamHighOn"))
+    lamp(0x128, 4, 4, get(t, "lightsAuxFrontOn", "lightBeamAuxFrontOn"))
+    lamp(0x128, 4, 3, get(t, "lightsAuxRoofOn", "lightBeamAuxRoofOn"))
     # 0x168 byte 1: oil pressure, high coolant temperature
     lamp(0x168, 0, 3, get(t, "oilPressureWarningOn"))
     lamp(0x168, 0, 7, get(t, "waterTemperatureWarningOn"))
