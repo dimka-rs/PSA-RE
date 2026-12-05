@@ -282,6 +282,9 @@ Gotchas found the hard way:
 | `psa_feed.py` | plays realistic BSI/vehicle frames, prints cluster reactions |
 | `cmb_diag.py` | UDS/KWP over raw ISO-TP diagnostics + actuator tests |
 | `can_send.py` | single periodic frame sender |
+| `psa_frames.py` | shared frame builder + UDP state-packet codec |
+| `ets2_bridge.py` | ETS2/Funbit telemetry → UDP state packets |
+| `udp_to_can.py` | UDP state packets → SocketCAN (bench stand-in for ESP32) |
 
 ```bash
 # feed the cluster and watch its reactions
@@ -303,6 +306,43 @@ python3 cmb_diag.py run 81           # tachometer actuator test, ~7 s
 python3 cmb_diag.py raw 10 C0
 python3 cmb_diag.py needle 81 0x4000 # raw ioctl (ctrl 0x07 — rejected on T7)
 ```
+
+## Remote feed (ETS2 over WiFi)
+
+Two stages: a PC polls the game and sends a compact UDP state packet; the CAN
+node owns the bus timing.
+
+```text
+ETS2 + Funbit telemetry plugin
+  -> ets2_bridge.py (PC)      UDP :5555
+  -> udp_to_can.py (bench) or ESP32 firmware
+  -> can0 -> cluster
+```
+
+* State packet v1: magic `PSC1`, sequence, then one record per frame
+  (`can_id`, `dlc`, 8 bytes); see `psa_frames.encode_state`.
+* The receiver replays frames at `PERIODS`, bumps the `0x0B6` rolling counters,
+  holds the last state when packets stop, and after 5 s falls back to idle
+  (rpm/speed 0, ignition off, lights off). `0x036`/`0x128` keep flowing, so the
+  cluster does not raise COM_LOSS or degraded mode.
+* Planned ESP32 mDNS service: `_psacmb._udp.local.`, UDP port `5555`.
+
+Bench test without CAN hardware:
+
+```bash
+python3 udp_to_can.py --dry-run
+python3 ets2_bridge.py --file examples/ets2_telemetry_sample.json
+```
+
+With the cluster attached:
+
+```bash
+python3 udp_to_can.py --iface can0
+python3 ets2_bridge.py --dest <receiver-ip>:5555
+```
+
+Funbit field names vary between ETS2 versions; `ets2_bridge.py --dump` prints
+the live JSON so the mapping can be checked.
 
 ## Open questions
 

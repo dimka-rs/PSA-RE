@@ -56,7 +56,7 @@ def build(rpm, speed, fuel, coolant, bright, lamps, ignition, odo_km=332251.1,
     f = {}
 
     b = bytearray(8)
-    b[3] = 0x30 | (bright & 0x0F)
+    b[3] = 0x30 | (int(bright) & 0x0F)
     b[4] = 0x01
     f[0x036] = bytes(b)
 
@@ -77,7 +77,7 @@ def build(rpm, speed, fuel, coolant, bright, lamps, ignition, odo_km=332251.1,
     # AEE2004.ev: b0 = customer config | MAIN_STATUS=ignition on | GEN=GO | engine running
     b = bytearray(8)
     b[0] = 0x8E if ignition else 0x80
-    b[1] = (coolant + 40) & 0xFF
+    b[1] = (int(coolant) + 40) & 0xFF
     odo = int(odo_km * 10) & 0xFFFFFF
     b[2] = (odo >> 16) & 0xFF
     b[3] = (odo >> 8) & 0xFF
@@ -101,7 +101,7 @@ def build(rpm, speed, fuel, coolant, bright, lamps, ignition, odo_km=332251.1,
 
     b = bytearray(8)
     b[2] = (40 + 40) & 0xFF  # oil temp 40 C
-    b[3] = fuel & 0xFF
+    b[3] = int(fuel) & 0xFF
     f[0x161] = bytes(b)
 
     if alllamps:
@@ -110,6 +110,28 @@ def build(rpm, speed, fuel, coolant, bright, lamps, ignition, odo_km=332251.1,
         f[0x168] = b"\xff" * 8 if lamps else bytes(8)
 
     return f
+
+
+def idle_from(frames):
+    """Derive an engine-off idle state from the last received frames.
+
+    Keeps static data (fuel, coolant, odometer, warning lamps) but zeroes the
+    dynamic values, switches ignition off and clears lights/indicators.
+    """
+    out = dict(frames)
+    b = bytearray(out[0x0B6])
+    b[0] = b[1] = b[2] = b[3] = 0
+    out[0x0B6] = bytes(b)
+
+    b = bytearray(out[0x0F6])
+    b[0] = 0x80                               # MAIN_STATUS off
+    b[7] &= ~0x0B                             # no lamp test, no blinkers
+    out[0x0F6] = bytes(b)
+
+    b = bytearray(out[0x128])
+    b[4] = 0x00                               # turn arrows and exterior lights off
+    out[0x128] = bytes(b)
+    return out
 
 
 def roll_0b6(data, dist, cons):

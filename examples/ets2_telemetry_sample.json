@@ -1,0 +1,37 @@
+{
+  "game": {
+    "connected": true,
+    "gameName": "Euro Truck Simulator 2",
+    "paused": false,
+    "version": "1.53"
+  },
+  "truck": {
+    "make": "Volvo",
+    "model": "FH16",
+    "speed": 84.0,
+    "engineRpm": 1375,
+    "engineOn": true,
+    "electricOn": true,
+    "fuel": 340,
+    "fuelCapacity": 700,
+    "fuelWarningOn": false,
+    "waterTemperature": 88,
+    "oilTemperature": 92,
+    "oilPressureWarningOn": false,
+    "waterTemperatureWarningOn": false,
+    "batteryVoltageWarningOn": false,
+    "adblueWarningOn": false,
+    "airPressureWarningOn": false,
+    "airPressureEmergencyOn": false,
+    "parkingBrakeOn": false,
+    "blinkerLeftOn": true,
+    "blinkerRightOn": false,
+    "lightParkingOn": true,
+    "lightBeamLowOn": true,
+    "lightBeamHighOn": false,
+    "lightBeamAuxFrontOn": false,
+    "lightBeamAuxRoofOn": false,
+    "lightsOn": true,
+    "odometer": 123456.7
+  }
+}

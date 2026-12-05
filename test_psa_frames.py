@@ -2,7 +2,7 @@
 """Unit tests for the shared frame builder and state-packet codec."""
 import unittest
 
-from psa_frames import (build, decode_state, encode_state, parse_bit,
+from psa_frames import (build, decode_state, encode_state, idle_from, parse_bit,
                         roll_0b6, with_bits)
 
 
@@ -44,6 +44,16 @@ class TestRoll(unittest.TestCase):
         f = build(0, 0, 0, 0, 12, False, True)
         out = roll_0b6(f[0x0B6], 0x1234, 0x56)
         self.assertEqual(out[4:7], b"\x12\x34\x56")
+
+
+class TestIdle(unittest.TestCase):
+    def test_idle_zeroes_dynamics(self):
+        f = build(1500, 80, 60, 85, 12, False, True, blink=2)
+        g = idle_from(f)
+        self.assertEqual(g[0x0B6][0:4], b"\x00" * 4)
+        self.assertEqual(g[0x0F6][0], 0x80)
+        self.assertEqual(g[0x128][4], 0x00)
+        self.assertEqual(g[0x161][3], 60)  # fuel kept
 
 
 class TestPacket(unittest.TestCase):
