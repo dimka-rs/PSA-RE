@@ -15,7 +15,7 @@ Byte numbers are 1-based (PSA database convention):
 Usage:
   ./psa_feed.py [secs] [--rpm N] [--speed N] [--fuel N] [--coolant N]
                 [--bright N] [--period MS] [--lamps] [--all-lamps]
-                [--no-ignition]
+                [--gear P|R|N|D|1..7] [--no-ignition]
                 [--blink left|right|hazard|off] [--blink-rate HZ]
                 [--blink-ramp a,b,c] [--ramp a,b,c] [--speed-ramp a,b,c]
                 [--ramp-step SECS] [--raw128-ramp 01,02,04,...]
@@ -101,9 +101,10 @@ def main():
         bits = bits_ramp[0]
     blink_rate = arg("--blink-rate", 1.5, float)   # Hz; 0 = steady on
     alllamps = flag("--all-lamps")
+    gear = sys.argv[sys.argv.index("--gear") + 1] if "--gear" in sys.argv else "P"
     frames = build(rpm, speed, fuel, coolant, bright, flag("--lamps"),
                    not flag("--no-ignition"), blink=blink, raw128=raw128,
-                   alllamps=alllamps)
+                   alllamps=alllamps, gear=gear)
 
     s = socket.socket(socket.AF_CAN, socket.SOCK_RAW, socket.CAN_RAW)
     s.bind(("can0",))
@@ -170,7 +171,7 @@ def main():
                 frames = build(rpm, speed, fuel, coolant, bright,
                                flag("--lamps"), not flag("--no-ignition"),
                                dist=dist, cons=cons, blink=eb, raw128=raw128,
-                               alllamps=alllamps)
+                               alllamps=alllamps, gear=gear)
                 frames = with_bits(frames, bits)
                 for cid in list(due):
                     if now >= due[cid]:

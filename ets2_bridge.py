@@ -33,6 +33,31 @@ def get(truck, *keys, default=False):
     return default
 
 
+def map_gear(truck, connected):
+    """Approximate the PRND selector position from ETS2 telemetry.
+
+    ETS2 has no P/R/N/D field: park brake + standstill is P, negative gear is
+    R, gear 0 is N, and forward is D (manual boxes show the gear number).
+    """
+    if not connected:
+        return "P"
+    speed = abs(float(truck.get("speed", 0)))
+    try:
+        gear = int(truck.get("displayedGear", truck.get("gear", 0)) or 0)
+    except (TypeError, ValueError):
+        gear = 0
+    if truck.get("parkBrakeOn") and speed < 0.5:
+        return "P"
+    if gear < 0:
+        return "R"
+    if gear == 0:
+        return "N"
+    shifter = str(truck.get("shifterType", "automatic")).lower()
+    if shifter in ("manual", "hshifter") and 1 <= gear <= 7:
+        return gear
+    return "D"
+
+
 def map_state(telemetry):
     """Map a Funbit telemetry dict to ({can_id: payload}, summary)."""
     game = telemetry.get("game") or {}
@@ -57,8 +82,9 @@ def map_state(telemetry):
     if connected and truck.get("blinkerRightOn"):
         blink |= 1
 
+    gear = map_gear(truck if connected else {}, connected)
     frames = build(rpm, speed, fuel_pct, coolant, 12, False, ignition,
-                   odo_km=odometer, blink=blink)
+                   odo_km=odometer, blink=blink, gear=gear)
 
     bits = []
 
@@ -89,7 +115,8 @@ def map_state(telemetry):
     lamp(0x168, 4, 2, get(t, "batteryVoltageWarningOn"))
 
     summary = {"rpm": rpm, "speed": speed, "fuel": fuel_pct,
-               "coolant": coolant, "blink": blink, "connected": connected}
+               "coolant": coolant, "blink": blink, "connected": connected,
+               "gear": gear}
     return with_bits(frames, bits), summary
 
 
@@ -147,8 +174,8 @@ def main():
                 if seq % max(1, int(args.rate)) == 0:
                     print(f"rpm={s['rpm']:.0f} speed={s['speed']:.0f} "
                           f"fuel={s['fuel']}% coolant={s['coolant']:.0f}C "
-                          f"blink={s['blink']} connected={s['connected']}",
-                          flush=True)
+                          f"gear={s['gear']} blink={s['blink']} "
+                          f"connected={s['connected']}", flush=True)
             except Exception as exc:  # keep the bridge alive on transient errors
                 now = time.time()
                 if now - last_err > 2.0:

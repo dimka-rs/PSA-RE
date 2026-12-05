@@ -137,6 +137,18 @@ toggles the bit at ~1.5 Hz (and `BLINKERS_STATUS` in `0x0F6`).
 The direct LED actuator tests `30 09` / `30 0A` (LH/RH indicator LED) are
 X250-only and are rejected on T7 with `7F 30 12`.
 
+### `0x128` byte 7 — gear display
+
+The high nibble is `GEAR_POSITION_TO_DISPLAY`: `0` P, `1` R, `2` N, `3` D,
+then specific gears (`0x09` 1st, `0x08` 2nd … `0x04` 6th, `0x0C` 7th),
+`0x0B` blank. The low nibble holds `DRIVE_GEAR` (bits 3-1) and
+`CURRENT_GEAR_BLINK` (bit 0). Byte 8 carries `GEARBOX_TYPE` (bits 1-0) and
+`GEARBOX_MODE` (bits 6-4).
+
+`psa_feed.py --gear P|R|N|D|1..7` sets it directly. `ets2_bridge.py` derives
+P (park brake at standstill), R (negative gear), N (gear 0) and D (forward);
+manual gearboxes show the gear number instead.
+
 ### `0x128` bytes 1-2 — warning telltales (verified)
 
 | Signal | Position | Icon |
@@ -296,6 +308,7 @@ python3 psa_feed.py 30 --blink hazard --blink-rate 2
 python3 psa_feed.py 24 --blink-ramp left,right,hazard,off --ramp-step 6
 python3 psa_feed.py 30 --bits 128.1.4         # low fuel icon
 python3 psa_feed.py 30 --bits 128.1.5,168.4.0 # handbrake + drops
+python3 psa_feed.py 15 --gear R       # gear display: R
 python3 psa_feed.py --lamps          # force telltale/lamp test
 python3 psa_feed.py 10 --all-lamps   # light every telltale (0x128) + warning lamp
 

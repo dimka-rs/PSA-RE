@@ -33,6 +33,29 @@ MDNS_SERVICE = "_psacmb._udp.local."
 _HEADER = struct.Struct("<4sBBH")
 _RECORD = struct.Struct("<IB8s")
 
+# 0x128 byte 7 high nibble: GEAR_POSITION_TO_DISPLAY (PSA-RE AEE2004.ev).
+GEAR_POSITIONS = {"P": 0x00, "R": 0x01, "N": 0x02, "D": 0x03}
+GEAR_NUMBERS = {1: 0x09, 2: 0x08, 3: 0x07, 4: 0x06, 5: 0x05,
+                6: 0x04, 7: 0x0C}
+GEAR_BLANK = 0x0B
+
+
+def gear_nibble(gear):
+    """Normalise P/R/N/D or a 1..7 gear number to the display nibble."""
+    if gear is None:
+        return GEAR_POSITIONS["P"]
+    if isinstance(gear, str):
+        key = gear.strip().upper()
+        if key in GEAR_POSITIONS:
+            return GEAR_POSITIONS[key]
+        if not key.isdigit():
+            return GEAR_BLANK
+        gear = int(key)
+    gear = int(gear)
+    if 1 <= gear <= 7:
+        return GEAR_NUMBERS[gear]
+    return gear & 0x0F
+
 
 def parse_bit(spec):
     """'128.1.4' -> (0x128, byte index (0-based), bit). Byte number is 1-based."""
@@ -52,7 +75,7 @@ def with_bits(frames, bits):
 
 
 def build(rpm, speed, fuel, coolant, bright, lamps, ignition, odo_km=332251.1,
-          dist=0, cons=0, blink=0, raw128=None, alllamps=False):
+          dist=0, cons=0, blink=0, raw128=None, alllamps=False, gear="P"):
     f = {}
 
     b = bytearray(8)
@@ -97,7 +120,7 @@ def build(rpm, speed, fuel, coolant, bright, lamps, ignition, odo_km=332251.1,
     else:
         b[4] = ((blink & 0x01) << 2) | (blink & 0x02)  # bit1 LEFT_TURN, bit2 RIGHT_TURN
     b[5] = 0xFF          # "one of the bits activates the cluster"
-    b[6] = 0b00000000    # gear P
+    b[6] = (gear_nibble(gear) & 0x0F) << 4  # GEAR_POSITION_TO_DISPLAY
     f[0x128] = bytes(b)
 
     b = bytearray(8)

@@ -2,8 +2,8 @@
 """Unit tests for the shared frame builder and state-packet codec."""
 import unittest
 
-from psa_frames import (build, decode_state, encode_state, idle_from, parse_bit,
-                        roll_0b6, with_bits)
+from psa_frames import (build, decode_state, encode_state, gear_nibble,
+                        idle_from, parse_bit, roll_0b6, with_bits)
 
 
 class TestBuild(unittest.TestCase):
@@ -31,6 +31,24 @@ class TestBuild(unittest.TestCase):
         f = build(0, 0, 0, 0, 12, False, True, alllamps=True)
         self.assertEqual(f[0x128][0:5], b"\xff" * 5)
         self.assertEqual(f[0x168], b"\xff" * 8)
+
+
+class TestGear(unittest.TestCase):
+    def test_letters(self):
+        self.assertEqual(gear_nibble("P"), 0x00)
+        self.assertEqual(gear_nibble("R"), 0x01)
+        self.assertEqual(gear_nibble("N"), 0x02)
+        self.assertEqual(gear_nibble("D"), 0x03)
+
+    def test_numbers(self):
+        self.assertEqual(gear_nibble(1), 0x09)
+        self.assertEqual(gear_nibble(6), 0x04)
+        self.assertEqual(gear_nibble(7), 0x0C)
+
+    def test_frame_nibble(self):
+        f = build(0, 0, 0, 0, 12, False, True, gear="R")
+        self.assertEqual(f[0x128][6] >> 4, 0x01)
+        self.assertEqual(f[0x128][6] & 0x0F, 0x00)
 
 
 class TestBits(unittest.TestCase):
