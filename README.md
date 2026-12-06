@@ -383,6 +383,26 @@ python3 udp_to_can.py --iface can0
 python3 ets2_bridge.py --dest <receiver-ip>:5555
 ```
 
+### Direct USB-CAN on Windows or Linux (`ets2_to_can.py`)
+
+If the cluster is connected directly to the PC via a USB-CAN adapter (such as
+candleLight / `gs_usb`), no UDP hop or second node is needed. `ets2_to_can.py`
+reads Funbit's telemetry server and streams straight to the CAN bus via `python-can`:
+
+1. On Windows, assign the **WinUSB** driver to your candleLight adapter using [Zadig](https://zadig.akeo.ie/).
+2. Install Python dependencies:
+   ```cmd
+   pip install python-can libusb pyusb
+   ```
+3. Run directly:
+   ```cmd
+   # Windows (gs_usb):
+   python ets2_to_can.py --interface gs_usb --channel 0 --bitrate 125000
+
+   # Linux (SocketCAN):
+   python3 ets2_to_can.py --interface socketcan --channel can0
+   ```
+
 Funbit field names vary between ETS2 versions; `ets2_bridge.py --dump` prints
 the live JSON so the mapping can be checked.
 
